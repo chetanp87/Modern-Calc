@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Modern Calculator</title>
+  <style>
+    :root{
+      --bg1: #0f172a;
+      --bg2: #0b1220;
+      --card: rgba(255,255,255,0.06);
+      --accent: linear-gradient(90deg,#7c3aed,#06b6d4);
+      --glass: rgba(255,255,255,0.04);
+      --muted: rgba(255,255,255,0.6);
+      --radius: 18px;
+      --shadow: 0 10px 30px rgba(2,6,23,0.6);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background: radial-gradient(1200px 600px at 10% 10%, rgba(99,102,241,0.12), transparent 8%),
+                  radial-gradient(900px 400px at 90% 90%, rgba(7,89,133,0.10), transparent 12%),
+                  linear-gradient(180deg,var(--bg1),var(--bg2));
+      color: #e6eef8;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:32px;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+
+    .wrap{
+      width:100%;
+      max-width:980px;
+      display:grid;
+      grid-template-columns: 1fr 360px;
+      gap:22px;
+      align-items:start;
+    }
+
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+      border-radius: var(--radius);
+      padding:18px;
+      box-shadow: var(--shadow);
+      border:1px solid rgba(255,255,255,0.06);
+      backdrop-filter: blur(8px) saturate(120%);
+    }
+
+    /* Calculator area */
+    .calc{
+      padding:18px;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      min-height:420px;
+    }
+
+    .header{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+    }
+    .title{font-weight:600;font-size:18px}
+    .sub{font-size:13px;color:var(--muted)}
+
+    .display{
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:12px;
+      padding:12px 14px;
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      min-height:110px;
+      justify-content:center;
+    }
+    .expr{
+      text-align:right;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, 'Roboto Mono', monospace;
+      font-size:28px;
+      letter-spacing:0.6px;
+      color:#fff;
+      word-break:break-all;
+    }
+    .small{font-size:13px;color:var(--muted);text-align:right}
+
+    .controls{display:flex;gap:8px}
+    .btn{background:var(--glass);border-radius:10px;padding:8px 12px;font-weight:600;border:1px solid rgba(255,255,255,0.03);cursor:pointer}
+    .btn:active{transform:translateY(1px)}
+
+    .pad{
+      display:grid;
+      grid-template-columns: repeat(4,1fr);
+      gap:10px;
+      margin-top:6px;
+    }
+    .key{
+      padding:16px 12px;
+      border-radius:12px;
+      font-size:18px;
+      font-weight:600;
+      background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+      border:1px solid rgba(255,255,255,0.04);
+      cursor:pointer;
+      user-select:none;
+      transition:transform 0.06s ease, box-shadow 0.06s ease;
+      text-align:center;
+    }
+    .key:active{transform:scale(0.99)}
+    .op{background:linear-gradient(90deg,#7c3aed,#06b6d4);color:#021025}
+    .eq{grid-column:1/-1;padding:14px;border-radius:12px;background:linear-gradient(90deg,#10b981,#34d399);color:#042014;font-size:20px}
+
+    /* Side panel */
+    .side{
+      padding:12px;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      min-height:420px;
+    }
+    .hist-item{padding:10px;border-radius:10px;background:rgba(255,255,255,0.02);display:flex;justify-content:space-between;gap:8px;align-items:center;border:1px solid rgba(255,255,255,0.03)}
+    .hist-expr{font-family: ui-monospace, monospace;font-size:13px;color:var(--muted);}
+    .hist-res{font-weight:700}
+
+    .muted{color:var(--muted);font-size:13px}
+
+    /* small screens */
+    @media (max-width:880px){
+      .wrap{grid-template-columns:1fr;}
+      .side{order:2}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card calc" id="calculator">
+      <div class="header">
+        <div>
+          <div class="title">Modern Calculator</div>
+          <div class="sub">clean • keyboard-ready • responsive</div>
+        </div>
+        <div class="muted">v1.0</div>
+      </div>
+
+      <div class="display">
+        <div id="expr" class="expr" tabindex="0" aria-label="calculator display">0</div>
+        <div class="small muted" id="subtitle">Type numbers or use the buttons. Enter to evaluate.</div>
+        <div class="controls">
+          <button class="btn" id="ac">AC</button>
+          <button class="btn" id="ce">CE</button>
+          <button class="btn" id="plusminus">+/-</button>
+          <button class="btn" id="bk">⌫</button>
+        </div>
+      </div>
+
+      <div class="pad" id="pad">
+        <!-- row 1 -->
+        <div class="key" data-key="C">C</div>
+        <div class="key op" data-key="(">(</div>
+        <div class="key op" data-key=")">)</div>
+        <div class="key" data-key="back">⌫</div>
+
+        <!-- row 2 -->
+        <div class="key" data-key="7">7</div>
+        <div class="key" data-key="8">8</div>
+        <div class="key" data-key="9">9</div>
+        <div class="key op" data-key="/">÷</div>
+
+        <!-- row 3 -->
+        <div class="key" data-key="4">4</div>
+        <div class="key" data-key="5">5</div>
+        <div class="key" data-key="6">6</div>
+        <div class="key op" data-key="*">×</div>
+
+        <!-- row 4 -->
+        <div class="key" data-key="1">1</div>
+        <div class="key" data-key="2">2</div>
+        <div class="key" data-key="3">3</div>
+        <div class="key op" data-key="-">−</div>
+
+        <!-- row 5 -->
+        <div class="key op" data-key="%">%</div>
+        <div class="key" data-key="0">0</div>
+        <div class="key" data-key=".">.</div>
+        <div class="key op" data-key="+">+</div>
+
+        <div class="key eq" id="equals">=</div>
+      </div>
+    </div>
+
+    <aside class="card side">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div style="font-weight:600">History</div>
+        <div class="muted" id="hist-count">0</div>
+      </div>
+      <div id="history" style="display:flex;flex-direction:column;gap:8px;overflow:auto;padding-top:4px;">
+        <!-- history items inserted here -->
+      </div>
+      <div style="margin-top:auto;display:flex;gap:8px">
+        <button class="btn" id="clear-history">Clear History</button>
+        <button class="btn" id="copy-expr">Copy</button>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    (function(){
+      const exprEl = document.getElementById('expr');
+      const pad = document.getElementById('pad');
+      const equals = document.getElementById('equals');
+      const ac = document.getElementById('ac');
+      const ce = document.getElementById('ce');
+      const plusminus = document.getElementById('plusminus');
+      const bk = document.getElementById('bk');
+      const historyEl = document.getElementById('history');
+      const histCount = document.getElementById('hist-count');
+      const clearHistoryBtn = document.getElementById('clear-history');
+      const copyBtn = document.getElementById('copy-expr');
+
+      let expr = '';
+      let history = [];
+
+      function render(){
+        exprEl.textContent = expr || '0';
+      }
+
+      function pushHistory(item){
+        history.unshift(item);
+        if(history.length>20) history.pop();
+        renderHistory();
+      }
+
+      function renderHistory(){
+        historyEl.innerHTML = '';
+        history.forEach(h=>{
+          const div = document.createElement('div');
+          div.className = 'hist-item';
+          const left = document.createElement('div');
+          left.className = 'hist-expr';
+          left.textContent = h.expression;
+          const right = document.createElement('div');
+          right.className = 'hist-res';
+          right.textContent = h.result;
+          div.appendChild(left);
+          div.appendChild(right);
+          div.addEventListener('click', ()=>{
+            expr = h.result.toString();
+            render();
+          });
+          historyEl.appendChild(div);
+        });
+        histCount.textContent = history.length;
+      }
+
+      function sanitize(input){
+        if(!input) return '';
+        let s = input.replace(/×/g,'*').replace(/÷/g,'/');
+        // convert percentage (e.g. 50% -> (50/100)) but for simplicity handle as number% becomes (/100)
+        s = s.replace(/(\d+(?:\.\d+)?)%/g, '($1/100)');
+        if(!/^[-+*/(). 0-9]*$/.test(s)) throw new Error('Invalid characters');
+        return s;
+      }
+
+      function evaluate(){
+        try{
+          const s = sanitize(expr);
+          if(!s) return;
+          const result = Function('"use strict"; return ('+s+')')();
+          const rounded = (typeof result === 'number' && isFinite(result)) ? +Number(result.toFixed(12)) : result;
+          pushHistory({expression: expr, result: String(rounded)});
+          expr = String(rounded);
+          render();
+        }catch(e){
+          flashError();
+        }
+      }
+
+      function flashError(){
+        const prev = expr;
+        expr = 'Error';
+        render();
+        setTimeout(()=>{ expr = ''; render(); },900);
+      }
+
+      function append(token){
+        // prevent two operators in a row (except leading minus)
+        if(token === '.'){
+          // avoid duplicate decimal in last number
+          const parts = expr.split(/[^0-9.]/);
+          const last = parts[parts.length-1];
+          if(last && last.includes('.')) return;
+        }
+        if((/[-+*/%]/).test(token) && expr === ''){
+          if(token !== '-') return; // only allow leading -
+        }
+        expr += token;
+        render();
+      }
+
+      function backspace(){ expr = expr.slice(0,-1); render(); }
+      function clearAll(){ expr=''; render(); }
+      function clearEntry(){ expr=''; render(); }
+
+      function toggleSign(){
+        // toggle sign of last number
+        const m = expr.match(/(-?\d+(?:\.\d+)?)$/);
+        if(!m) return;
+        const num = m[1];
+        const idx = m.index;
+        const toggled = num.startsWith('-') ? num.slice(1) : '-'+num;
+        expr = expr.slice(0, idx) + toggled;
+        render();
+      }
+
+      // button clicks
+      pad.addEventListener('click', (e)=>{
+        const key = e.target.closest('[data-key]')?.getAttribute('data-key');
+        if(!key) return;
+        if(key === 'back') backspace();
+        else if(key === 'C') clearAll();
+        else append(key);
+      });
+
+      equals.addEventListener('click', evaluate);
+      ac.addEventListener('click', clearAll);
+      ce.addEventListener('click', clearEntry);
+      plusminus.addEventListener('click', toggleSign);
+      bk.addEventListener('click', backspace);
+
+      clearHistoryBtn.addEventListener('click', ()=>{ history=[]; renderHistory(); });
+      copyBtn.addEventListener('click', ()=>{ navigator.clipboard?.writeText(expr||'0'); copyBtn.textContent='Copied'; setTimeout(()=>copyBtn.textContent='Copy',900); });
+
+      // keyboard support
+      window.addEventListener('keydown', (e)=>{
+        const k = e.key;
+        if(/^\d$/.test(k)) append(k);
+        else if(k === '.') append('.');
+        else if(k === '+'||k==='-'||k==='*'||k==='/'||k==='%') append(k);
+        else if(k === 'Enter' || k === '=') { e.preventDefault(); evaluate(); }
+        else if(k === 'Backspace') backspace();
+        else if(k === 'Escape') clearAll();
+        else if(k === '(' || k === ')') append(k);
+      });
+
+      // initial render
+      render();
+
+      // expose for debug (optional)
+      window._calc = {getExpr: ()=>expr, getHistory: ()=>history};
+
+    })();
+  </script>
+</body>
+</html>
